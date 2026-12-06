@@ -61,8 +61,8 @@ const TRADE_REASONS = ["분할매수 원칙", "충동", "기타"];
 function emptyEntry() {
   return {
     writtenDate: todayStr(),
-    stockValue: null,   // 주식 평가금(만원) - 직접 입력
-    cash: null,         // 현금(만원) - 직접 입력
+    stockValue: null,   // 주식 평가금(원) - 계좌 숫자 그대로 입력
+    cash: null,         // 현금(원) - 직접 입력
     total: null,        // 자동 계산
     stockRatio: null,   // 자동 계산(%)
     prevTotalManual: null,
@@ -260,6 +260,8 @@ function setPath(obj, path, value) {
 /* 매달 일지에 아무 내용이 없으면 저장하지 않기 위해 사용 */
 function hasNumber(v) { return v !== null && v !== "" && !isNaN(v); }
 function fmt(n) { return Math.round(n).toLocaleString("ko-KR"); }
+/* 원 단위 금액을 그래프용으로 짧게: 201,407,945원 → '20,141만' */
+function fmtMan(won) { return `${fmt(won / 10000)}만`; }
 
 /* =========================================================
    화면 그리기
@@ -323,7 +325,7 @@ function refresh() {
   if (hasNumber(e.total) && prevTotal) {
     const diff = Number(e.total) - prevTotal;
     const pct = (diff / prevTotal) * 100;
-    ds.textContent = `지난달 대비 ${pct >= 0 ? "+" : ""}${pct.toFixed(1)}% (${diff >= 0 ? "+" : ""}${fmt(diff)}만원)`;
+    ds.textContent = `지난달 대비 ${pct >= 0 ? "+" : ""}${pct.toFixed(1)}% (${diff >= 0 ? "+" : ""}${fmt(diff)}원)`;
     ds.classList.add(diff >= 0 ? "up" : "down");
   } else {
     ds.textContent = prevAuto === null ? "지난달 기록이 없으면 아래에 직접 입력" : "";
@@ -363,6 +365,11 @@ function refresh() {
   // 보이기 / 숨기기
   document.getElementById("signalReason").classList.toggle("hidden", !["yellow", "red"].includes(e.principleSignal));
   document.getElementById("changeBlock").classList.toggle("hidden", !e.changeToggle);
+  // 숨겨져 있던 칸은 높이 계산이 안 돼 있어서, 보이게 된 뒤 적은 만큼 다시 늘려 줌
+  ["signalReason", "changeBlock"].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el.classList.contains("hidden")) (el.tagName === "TEXTAREA" ? [el] : el.querySelectorAll("textarea")).forEach(autoGrow);
+  });
   document.getElementById("fieldTripBlock").classList.toggle("hidden", !e.fieldTrip.done);
   document.getElementById("tradeEmpty").classList.toggle("hidden", e.trades.length > 0);
 
@@ -525,7 +532,7 @@ function renderTrades() {
       <span class="trade-kind ${t.kind === "매도" ? "sell" : ""}"></span>
       <div class="trade-main">
         <input type="date" data-t="date" />
-        <input type="number" inputmode="numeric" data-t="amount" placeholder="금액(만원)" />
+        <input type="number" inputmode="numeric" data-t="amount" placeholder="금액" /><span class="unit">만원</span>
       </div>
       <button class="trade-del no-print" title="삭제" aria-label="삭제">×</button>
       <div class="chip-row"></div>
@@ -562,7 +569,7 @@ function regularTradeRow(t, i) {
     <span class="trade-kind">정기 매수</span>
     <div class="trade-main">
       <input type="date" data-t="date" />
-      <input type="number" inputmode="numeric" data-t="amount" placeholder="금액(만원)" title="이번 달만 다르면 여기서 고치기" />
+      <input type="number" inputmode="numeric" data-t="amount" placeholder="금액" title="이번 달만 다르면 여기서 고치기" /><span class="unit">만원</span>
     </div>
     <button class="trade-del no-print" title="삭제" aria-label="삭제">×</button>`;
   row.querySelectorAll("[data-t]").forEach(inp => {
@@ -964,9 +971,11 @@ function buildChart({ width, height, showAxis, showSignals = false }) {
   const anyRebal = pts.some(p => p.rebal);
   // 리밸런싱 표시가 있으면 위쪽에 글자 들어갈 자리를 조금 더 둠
   // PDF는 월 아래에 '주식 비중' 줄과 '원칙' 줄이 들어가서 아래 여백을 더 둠
-  const left = showAxis ? 56 : 8, right = 8, top = anyRebal ? 26 : 12, bottom = showSignals ? 74 : 22;
-  const w = width - left - right, h = height - top - bottom;
   const maxV = niceMax(Math.max(...pts.map(p => p.total || 0)) * 1.1);
+  // 눈금 글자 길이에 맞춰 왼쪽 여백을 잡아서 앞자리가 잘리지 않게
+  const axisW = fmtMan(maxV).length * 7 + 16;
+  const left = showAxis ? Math.max(56, axisW) : 8, right = 8, top = anyRebal ? 26 : 12, bottom = showSignals ? 74 : 22;
+  const w = width - left - right, h = height - top - bottom;
   const slot = w / pts.length;
   const bw = Math.min(slot * 0.55, 34);
   const y = v => top + h - (v / maxV) * h;
@@ -989,7 +998,7 @@ function buildChart({ width, height, showAxis, showSignals = false }) {
     for (let i = 0; i <= 4; i++) {
       const v = (maxV / 4) * i;
       add("line", { x1: left, x2: width - right, y1: y(v), y2: y(v), stroke: "#E8E6DF", "stroke-width": 1 });
-      add("text", { x: left - 8, y: y(v) + 4, "text-anchor": "end", class: "chart-label" }, `${fmt(v)}만`);
+      add("text", { x: left - 8, y: y(v) + 4, "text-anchor": "end", class: "chart-label" }, fmtMan(v));
     }
   } else {
     add("line", { x1: left, x2: width - right, y1: top + h, y2: top + h, stroke: "#D3D1C7", "stroke-width": 1 });
@@ -1078,7 +1087,7 @@ function buildChart({ width, height, showAxis, showSignals = false }) {
     labelTop[p.m] = yy - 10;
     if (!showAxis) return;
     // 숫자 라벨이 선과 겹치지 않게: 라벨 양 끝 위치에서 선이 지나는 높이보다 위에 둠
-    const label = fmt(p.total);
+    const label = fmtMan(p.total);
     const half = label.length * 3.3 + 3;          // 라벨 폭의 절반 (11px 글자 기준 어림값)
     const py = yy - 6;
     let lineTop = py;
@@ -1100,8 +1109,8 @@ function buildChart({ width, height, showAxis, showSignals = false }) {
     const r = Math.round(p.ratio);
     const lines = [
       monthLabel(p.m),
-      `총 ${fmt(p.total)}만원`,
-      `주식 ${fmt(p.stock)} (${r}%) · 현금 ${fmt(p.cash)} (${100 - r}%)`,
+      `총 ${fmt(p.total)}원`,
+      `주식 ${fmt(p.stock)}원 (${r}%) · 현금 ${fmt(p.cash)}원 (${100 - r}%)`,
     ];
     if (outOfBand(p.ratio)) lines.push(`⚠ 범위 ${BAND_MIN}~${BAND_MAX}% 밖`);
     if (p.rebal) lines.push("리밸런싱한 달");
@@ -1260,8 +1269,32 @@ window.addEventListener("beforeprint", () => {
   closedDetails.forEach(d => d.setAttribute("open", ""));
   document.querySelectorAll("textarea").forEach(autoGrow);
   markEmptyForPrint();
+  buildPrintMirrors();
   renderCharts();
 });
+
+/* PDF에서 직접 적은 글이 잘리지 않게: 입력칸 바로 뒤에 같은 내용을 '일반 글자'로 복사해 두고
+   인쇄할 때는 입력칸 대신 이 글자를 보여 줌 → 적은 만큼 줄이 바뀌고 칸이 늘어남 */
+function buildPrintMirrors() {
+  document.querySelectorAll('textarea, input[type="text"]').forEach(el => {
+    const next = el.nextElementSibling;
+    let mirror = next && next.classList.contains("print-mirror") ? next : null;
+    const text = el.value.trim() && !el.classList.contains("hidden") ? el.value : "";
+    if (!text) {
+      if (mirror) mirror.remove();
+      el.classList.remove("has-mirror");
+      return;
+    }
+    if (!mirror) {
+      mirror = document.createElement("div");
+      mirror.className = "print-mirror";
+      el.after(mirror);
+    }
+    mirror.classList.toggle("book-title", el.classList.contains("book-title"));
+    mirror.textContent = text;
+    el.classList.add("has-mirror");
+  });
+}
 
 /* PDF에서는 비어 있는 항목(제목 포함)을 숨겨서 깔끔하게 */
 function markEmptyForPrint() {

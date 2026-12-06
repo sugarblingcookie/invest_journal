@@ -168,6 +168,9 @@ details:not([open]) summary h2::before { content: "▸ "; }
 .trade-main { display: flex; gap: 6px; }
 .trade-main input[type="date"] { width: 140px; }
 .trade-main input[type="number"] { width: 110px; }
+.trade-main { align-items: center; }
+.trade .unit { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.print-mirror { display: none; }   /* PDF용 복사본 (화면에서는 숨김) */
 .trade-del { border: none; background: none; color: var(--muted); cursor: pointer; font-size: 16px; }
 .trade .chip-row, .trade .trade-memo { grid-column: 1 / -1; }
 .trade.regular .trade-kind { background: var(--navy); color: #fff; }
@@ -335,6 +338,33 @@ details:not([open]) summary h2::before { content: "▸ "; }
   /* 하락률 고점 · 월말 지수: 입력칸 대신 쉼표 넣은 숫자 */
   .num-input { display: none !important; }
   #stageList { display: block !important; }   /* 단계 설정을 연 채로 내보내도 단계가 빠지지 않게 */
+
+  /* 직접 적은 글: 입력칸 대신 일반 글자로 (잘리지 않고 적은 만큼 늘어남), 글자는 조금 작게 */
+  .has-mirror { display: none !important; }
+  .print-mirror {
+    display: block; white-space: pre-wrap; overflow-wrap: anywhere;
+    font-size: 9pt; line-height: 1.5; color: var(--ink); margin-top: 3px;
+  }
+  .print-mirror.book-title { font-weight: 600; font-size: 10pt; }
+  .news .print-mirror { flex: 1; margin-top: 0; }
+
+  /* 매매 내역: 종류 · 날짜 · 금액 · 이유를 한 줄에, 메모는 그 아래 */
+  .trade { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; padding: 10px 0; }
+  .trade-main { align-items: center; gap: 4px; }
+  .trade-main input[type="date"] { width: 11ch; font-size: 9pt; }
+  .trade-main input[type="number"] { width: 7ch; font-size: 9pt; text-align: right; }
+  .trade .unit { font-size: 8.5pt; }
+  .trade .chip-row { display: inline-flex; }
+  .trade .chip.on { font-size: 8pt; padding: 0 8px; }
+  .trade-kind { font-size: 8.5pt; padding: 1px 6px; }
+  .trade .print-mirror { flex-basis: 100%; margin-top: 0; line-height: 1.55; }
+
+  /* 내 투자 원칙: PDF에서는 조금 작게 */
+  .principles li { font-size: 9.5pt; }
+
+  /* 페이지가 넘어갈 때 소제목만 남지 않게 줄 단위로 같이 넘김 */
+  .row-2 { break-inside: avoid; }
+  .sub-block h3, .sub-head { break-after: avoid; }
   .print-num { font-size: 14px; color: var(--ink); }
 
   /* 두 번째 장: 12개월 그래프 */

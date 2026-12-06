@@ -48,20 +48,20 @@
       <div class="tiles">
         <!-- 입력은 두 개만: 주식 평가금, 현금 -->
         <div class="tile tile-entry">
-          <p class="tile-label">주식 평가금 (만원)</p>
+          <p class="tile-label">주식 평가금 (원)</p>
           <input type="number" inputmode="numeric" class="tile-input" data-bind="stockValue" placeholder="0" />
           <p class="tile-value print-only" id="printStockValue"></p>
           <p class="tile-sub">매수일에 계좌의 평가금액 그대로</p>
         </div>
         <div class="tile tile-entry">
-          <p class="tile-label">현금 (만원)</p>
+          <p class="tile-label">현금 (원)</p>
           <input type="number" inputmode="numeric" class="tile-input" data-bind="cash" placeholder="0" />
           <p class="tile-value print-only" id="printCash"></p>
           <p class="tile-sub">투자용으로 떼어 둔 현금</p>
         </div>
         <!-- 아래 두 칸은 자동 계산 -->
         <div class="tile">
-          <p class="tile-label">총 평가금 (만원)</p>
+          <p class="tile-label">총 평가금 (원)</p>
           <p class="tile-value" id="totalValue">–</p>
           <p class="tile-sub" id="deltaSub"></p>
           <div id="prevManualWrap" class="prev-manual no-print">
