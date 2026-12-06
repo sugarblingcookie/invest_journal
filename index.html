@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>투자일지</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ============ 상단 바: 월 선택 · 저장 상태 · 버튼 ============ -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1>투자일지 <span id="titleMonth" class="accent"></span></h1>
+      <input type="month" id="monthPicker" class="no-print" aria-label="작성할 달" />
+      <label class="written no-print">작성일 <input type="date" data-bind="writtenDate" /></label>
+      <span class="print-only written-print" id="writtenPrint"></span>
+    </div>
+    <div class="topbar-right no-print">
+      <span id="saveStatus" class="status"></span>
+      <label class="btn">
+        데이터 불러오기
+        <input type="file" id="importFile" accept="application/json,.json" hidden />
+      </label>
+      <button class="btn" id="exportBtn">데이터 저장</button>
+      <button class="btn btn-primary" id="printBtn">PDF 내보내기</button>
+    </div>
+  </header>
+
+  <!-- ============ 내 투자 원칙 (매달 쓰기 전에 한 번 읽기) ============ -->
+  <section class="card principles">
+    <div class="card-head">
+      <h2>내 투자 원칙</h2>
+      <button class="btn btn-ghost no-print" id="editPrinciplesBtn">수정</button>
+    </div>
+    <ul id="principleList"></ul>
+    <textarea id="principleMemo" class="principle-memo no-print" placeholder="한 줄에 원칙 하나씩 적어 주세요. 엔터로 추가, 줄을 지우면 삭제돼요."></textarea>
+  </section>
+
+  <main class="grid">
+
+    <!-- ============ 1. 이번 달 스냅샷 (필수) ============ -->
+    <section class="card span-2" id="s1">
+      <div class="card-head">
+        <h2>1. 이번 달 스냅샷</h2><span class="badge">필수</span>
+      </div>
+
+      <div class="tiles">
+        <!-- 입력은 두 개만: 주식 평가금, 현금 -->
+        <div class="tile tile-entry">
+          <p class="tile-label">주식 평가금 (만원)</p>
+          <input type="number" inputmode="numeric" class="tile-input" data-bind="stockValue" placeholder="0" />
+          <p class="tile-value print-only" id="printStockValue"></p>
+          <p class="tile-sub">매수일에 계좌의 평가금액 그대로</p>
+        </div>
+        <div class="tile tile-entry">
+          <p class="tile-label">현금 (만원)</p>
+          <input type="number" inputmode="numeric" class="tile-input" data-bind="cash" placeholder="0" />
+          <p class="tile-value print-only" id="printCash"></p>
+          <p class="tile-sub">투자용으로 떼어 둔 현금</p>
+        </div>
+        <!-- 아래 두 칸은 자동 계산 -->
+        <div class="tile">
+          <p class="tile-label">총 평가금 (만원)</p>
+          <p class="tile-value" id="totalValue">–</p>
+          <p class="tile-sub" id="deltaSub"></p>
+          <div id="prevManualWrap" class="prev-manual no-print">
+            <label>지난달 총액 <input type="number" inputmode="numeric" data-bind="prevTotalManual" placeholder="직접 입력" /></label>
+          </div>
+        </div>
+        <div class="tile tile-ratio">
+          <div class="donut" id="donut"><span id="donutLabel"></span></div>
+          <div class="ratio-body">
+            <p class="tile-label">주식 : 현금 (평가금 기준)</p>
+            <p class="tile-value" id="ratioValue">–</p>
+            <p class="ratio-status" id="ratioStatus"></p>
+            <p class="tile-sub no-print hidden" id="rebalanceHint">실행하면 매매 내역에 [+ 리밸런싱]으로 기록하세요</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 2. 원칙 점검 (필수) ============ -->
+    <section class="card span-2" id="s2">
+      <div class="card-head">
+        <h2>2. 원칙 점검</h2><span class="badge">필수</span>
+      </div>
+      <!-- 윗줄: 원칙 신호등 | 매매 내역 -->
+      <div class="row-2">
+        <div class="sub-block">
+          <h3>이번 달, 원칙을 지켰나요?</h3>
+          <div class="signals" id="signalGroup">
+            <button class="signal" data-signal="green"><span class="dot green"></span>지켰다</button>
+            <button class="signal" data-signal="yellow"><span class="dot yellow"></span>애매했다</button>
+            <button class="signal" data-signal="red"><span class="dot red"></span>어겼다</button>
+          </div>
+          <textarea data-bind="principleReason" id="signalReason" placeholder="왜 그랬는지 한두 줄로 적어 보세요"></textarea>
+
+          <label class="toggle no-print">
+            <input type="checkbox" data-bind="changeToggle" /> 바꾸고 싶은 원칙이 있어요
+          </label>
+          <div id="changeBlock">
+            <p class="print-only small-label">바꾸고 싶은 원칙 (기록만, 바로 바꾸지 않기)</p>
+            <textarea data-bind="changeMemo" placeholder="바로 바꾸지 말고 기록만 해 두기. 다음 달에 다시 읽어 봐요."></textarea>
+          </div>
+        </div>
+
+        <div class="sub-block">
+          <div class="sub-head">
+            <h3>이번 달 매매 내역</h3>
+            <div class="no-print trade-buttons">
+              <button class="btn btn-small btn-regular" id="addRegularBtn">+ 정기 매수</button>
+              <button class="btn btn-small" data-add-trade="매수">+ 기타 매수</button>
+              <button class="btn btn-small" data-add-trade="매도">+ 매도</button>
+              <button class="btn btn-small btn-rebal" id="addRebalanceBtn">+ 리밸런싱</button>
+            </div>
+          </div>
+          <div class="regular-setting no-print">
+            <label>정기 매수 금액
+              <input type="number" inputmode="numeric" id="regularAmount" placeholder="0" /> 만원
+            </label>
+            <span class="hint" id="regularHint">한 번 정해 두면 매달 그대로 들어가요</span>
+          </div>
+          <div id="tradeList"></div>
+          <p class="empty" id="tradeEmpty">이번 달은 매매 없이 지켜봤어요.</p>
+        </div>
+      </div>
+
+      <!-- 아랫줄: 나스닥100 위치(하락 · 상승) | 분할 단계 -->
+      <div class="row-2">
+        <div class="sub-block">
+          <h3>나스닥100 위치</h3>
+          <div class="inline-inputs">
+            <label>고점 <input type="number" inputmode="decimal" class="num-input" data-bind="peak" placeholder="지수" />
+              <span class="print-only print-num" id="printPeak"></span></label>
+            <label>월말 지수 <input type="number" inputmode="decimal" class="num-input" data-bind="current" placeholder="지수" />
+              <span class="print-only print-num" id="printCurrent"></span></label>
+            <label>기준 지수
+              <input type="number" inputmode="decimal" class="num-input" id="baseIndexInput" placeholder="지수" />
+              <span class="base-auto no-print" id="baseIndexAuto"></span>
+              <span class="print-only print-num" id="printBase"></span>
+              <span class="base-source" id="baseSource"></span></label>
+          </div>
+
+          <div class="gauge" id="gaugeDown"></div>
+          <div class="gauge" id="gaugeUp"></div>
+          <p class="gauge-text" id="gaugeText"></p>
+        </div>
+
+        <div class="sub-block">
+          <div class="sub-head">
+            <h3>분할 단계 <span class="hint no-print">(실행하면 클릭해서 체크)</span></h3>
+            <button class="btn btn-small no-print" id="editStagesBtn">단계 설정</button>
+          </div>
+          <div id="stageList"></div>
+          <div id="stageEditor" class="stage-editor no-print hidden"></div>
+
+          <details class="stage-log no-print" id="stageLogBox">
+            <summary id="stageLogSummary">단계 변경 기록</summary>
+            <ul id="stageLogList"></ul>
+          </details>
+          <div class="print-only" id="stageLogPrintWrap">
+            <p class="small-label">이번 달 단계 변경 기록</p>
+            <ul class="stage-log-print" id="stageLogPrint"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 3. 시장과 내 마음 (선택) ============ -->
+    <details class="card" id="s3" open>
+      <summary class="card-head"><h2>3. 시장과 내 마음</h2><span class="badge badge-light">선택</span></summary>
+
+      <div class="emotion">
+        <p class="small-label">불안 <span id="anxietyNum"></span></p>
+        <div class="level-bar anxiety" data-level="anxiety"></div>
+        <p class="small-label">욕심 <span id="greedNum"></span></p>
+        <div class="level-bar greed" data-level="greed"></div>
+      </div>
+
+      <p class="small-label">이번 달 투자 날씨</p>
+      <div class="choice-row" data-single="weather">
+        <button class="choice" data-value="맑음">☀️ 맑음</button>
+        <button class="choice" data-value="구름">⛅ 구름</button>
+        <button class="choice" data-value="비">🌧️ 비</button>
+        <button class="choice" data-value="폭풍">⛈️ 폭풍</button>
+      </div>
+
+      <p class="small-label">이번 달 충동</p>
+      <div class="chip-row" data-multi="impulses">
+        <button class="chip" data-value="사고 싶었다">사고 싶었다</button>
+        <button class="chip" data-value="팔고 싶었다">팔고 싶었다</button>
+        <button class="chip" data-value="앱을 너무 자주 봤다">앱을 너무 자주 봤다</button>
+        <button class="chip" data-value="남의 수익률이 부러웠다">남의 수익률이 부러웠다</button>
+      </div>
+
+      <p class="small-label">기억에 남는 뉴스</p>
+      <div id="newsList"></div>
+    </details>
+
+    <!-- ============ 4. 공부 노트 (선택) ============ -->
+    <details class="card" id="s4" open>
+      <summary class="card-head"><h2>4. 공부 노트</h2><span class="badge badge-light">선택</span></summary>
+
+      <div class="book">
+        <input type="text" data-bind="book.title" class="book-title" placeholder="이번 달 읽은 투자 책" />
+        <div class="stars" id="stars"></div>
+        <textarea data-bind="book.quote" placeholder="마음에 남은 한 문장"></textarea>
+      </div>
+
+      <div class="keep-drop">
+        <div>
+          <p class="small-label">내 원칙에 가져올 것</p>
+          <textarea data-bind="keep"></textarea>
+        </div>
+        <div>
+          <p class="small-label">나와는 맞지 않는 것</p>
+          <textarea data-bind="drop"></textarea>
+        </div>
+      </div>
+
+      <label class="toggle">
+        <input type="checkbox" data-bind="fieldTrip.done" /> 이번 달 임장 다녀옴
+      </label>
+      <div id="fieldTripBlock" class="inline-inputs">
+        <label>지역 <input type="text" data-bind="fieldTrip.area" /></label>
+        <label class="grow">한 줄 메모 <input type="text" data-bind="fieldTrip.memo" /></label>
+      </div>
+    </details>
+
+    <!-- ============ 5. 다음 달의 나에게 (선택) ============ -->
+    <details class="card span-2" id="s5" open>
+      <summary class="card-head"><h2>5. 다음 달의 나에게</h2><span class="badge badge-light">선택</span></summary>
+
+      <div class="row-2">
+        <div class="sub-block">
+          <h3>지난달 예측 돌아보기</h3>
+          <div id="reviewBox"></div>
+        </div>
+        <div class="sub-block">
+          <h3>다음 달 나스닥 예측</h3>
+          <div class="choice-row" data-single="prediction.dir">
+            <button class="choice" data-value="up">⬆️ 오를 것</button>
+            <button class="choice" data-value="flat">➡️ 비슷</button>
+            <button class="choice" data-value="down">⬇️ 내릴 것</button>
+          </div>
+          <input type="text" data-bind="prediction.reason" placeholder="그렇게 생각하는 이유 한 줄" />
+          <p class="small-label">다음 달에 관찰할 것 하나</p>
+          <input type="text" data-bind="watch" placeholder="예: 지수가 -20%에 가까워지면 2차 매수 금액 다시 확인" />
+        </div>
+      </div>
+    </details>
+
+    <!-- ============ 자산 추이 (작게, 화면 맨 아래) ============ -->
+    <section class="card span-2 mini-chart no-print">
+      <div class="card-head">
+        <h2 class="h-small">자산 추이 <span class="hint">최근 12개월</span></h2>
+        <div class="legend"><span class="lg stock"></span>주식<span class="lg cash"></span>현금<span class="lg line"></span>총액<span class="lg rebal"></span>리밸런싱</div>
+      </div>
+      <div id="miniChart"></div>
+    </section>
+  </main>
+
+  <!-- ============ PDF 전용: 12개월 자산 추이 한 장 ============ -->
+  <section class="print-only print-chart-page">
+    <h2>최근 12개월 자산 추이 <span id="printChartRange"></span></h2>
+    <div class="legend"><span class="lg stock"></span>주식<span class="lg cash"></span>현금<span class="lg line"></span>총액<span class="lg rebal"></span>리밸런싱</div>
+    <div id="printChart"></div>
+    <p class="print-principle" id="printPrincipleSummary"></p>
+    <p class="print-note">숫자는 방향을 보는 용도예요. 한 달의 오르내림보다 원칙을 지킨 달이 쌓이는 게 더 중요해요.</p>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
