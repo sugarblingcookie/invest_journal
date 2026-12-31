@@ -363,7 +363,11 @@ function refresh() {
   renderStages();
 
   // 보이기 / 숨기기
-  document.getElementById("signalReason").classList.toggle("hidden", !["yellow", "red"].includes(e.principleSignal));
+  const reasonBox = document.getElementById("signalReason");
+  reasonBox.classList.toggle("hidden", !["green", "yellow", "red"].includes(e.principleSignal));
+  reasonBox.placeholder = e.principleSignal === "green"
+    ? "어떻게 지켰는지, 소감을 한두 줄로 적어 보세요"
+    : "왜 그랬는지 한두 줄로 적어 보세요";
   document.getElementById("changeBlock").classList.toggle("hidden", !e.changeToggle);
   // 숨겨져 있던 칸은 높이 계산이 안 돼 있어서, 보이게 된 뒤 적은 만큼 다시 늘려 줌
   ["signalReason", "changeBlock"].forEach(id => {
