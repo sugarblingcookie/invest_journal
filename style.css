@@ -105,7 +105,7 @@ details:not([open]) summary h2::before { content: "▸ "; }
 /* ---------- 원칙 카드 ---------- */
 .principles { margin-bottom: 16px; border-left: 4px solid var(--navy); border-radius: 0 14px 14px 0; }
 .principles .card-head { margin-bottom: 6px; }
-.principles ul { margin: 0; padding-left: 20px; columns: 2; column-gap: 32px; }
+.principles ul { margin: 0; padding-left: 20px; }
 .principles li { font-size: 14px; padding: 2px 4px; break-inside: avoid; }
 .principle-memo { display: none; font-size: 14px; line-height: 1.7; }
 .principles.editing .principle-memo { display: block; }

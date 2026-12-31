@@ -1279,7 +1279,7 @@ function buildPrintMirrors() {
   document.querySelectorAll('textarea, input[type="text"]').forEach(el => {
     const next = el.nextElementSibling;
     let mirror = next && next.classList.contains("print-mirror") ? next : null;
-    const text = el.value.trim() && !el.classList.contains("hidden") ? el.value : "";
+    const text = el.value.trim() && !el.classList.contains("hidden") && !el.closest(".no-print") ? el.value : "";
     if (!text) {
       if (mirror) mirror.remove();
       el.classList.remove("has-mirror");
